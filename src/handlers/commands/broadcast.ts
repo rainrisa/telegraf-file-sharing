@@ -16,12 +16,14 @@ export default async function broadcastHandler(ctx: CommandContext) {
   if (!messageToBroadcast) {
     return ctx.reply("Reply to the message you want to broadcast");
   }
-  const totalUsers = await database.getTotalActiveUsers();
+  const activeUsers = await database.getTotalActiveUsers();
   const chatId = ctx.chat.id;
   const sendLogDelay = env.BROADCAST_LOG_DELAY || 10000;
   const broadcast = new Broadcast(telegram.app);
+  const activeUserLabel = activeUsers === 1 ? "user" : "users";
   const m = await ctx.reply(
-    `Broadcasting message to ${totalUsers} user\n` +
+    `Broadcasting to ${activeUsers} active ${activeUserLabel}\n` +
+      `Deactivated accounts are cached and skipped. Blocked users are cached but still attempted.\n` +
       `This will take some time..`,
   );
   const sendLog = async () => {

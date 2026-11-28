@@ -36,15 +36,15 @@ export class Broadcast {
       "\n\n" +
       "Success: " +
       code(this.success) +
-      "\nDeactivated: " +
+      "\nDeactivated \\(skipped next time\\): " +
       code(this.deactivated) +
-      "\nBlocked: " +
+      "\nBlocked \\(retried next time\\): " +
       code(this.blocked) +
       "\nOther Errors: " +
       code(this.otherErrors) +
       `\n\nBroadcasted to ${code(
         this.totalSent + "/" + this.totalUsers,
-      )} users` +
+      )} active users` +
       "\nLast Updated: " +
       code(lastUpdated)
     );
