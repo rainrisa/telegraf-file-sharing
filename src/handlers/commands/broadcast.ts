@@ -16,7 +16,7 @@ export default async function broadcastHandler(ctx: CommandContext) {
   if (!messageToBroadcast) {
     return ctx.reply("Reply to the message you want to broadcast");
   }
-  const totalUsers = await database.getTotalUsers();
+  const totalUsers = await database.getTotalActiveUsers();
   const chatId = ctx.chat.id;
   const sendLogDelay = env.BROADCAST_LOG_DELAY || 10000;
   const broadcast = new Broadcast(telegram.app);

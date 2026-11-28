@@ -64,6 +64,13 @@ export class Broadcast {
 
         if (desc === "Forbidden: user is deactivated") {
           this.deactivated++;
+
+          try {
+            await database.deactivateUser(Number(chat));
+          } catch (cacheErr) {
+            console.log((cacheErr as Error).message);
+          }
+
           return; // Exit early, but `finally` will still run
         } else if (desc === "Forbidden: bot was blocked by the user") {
           this.blocked++;
@@ -81,7 +88,7 @@ export class Broadcast {
     // https://core.telegram.org/bots/faq#how-can-i-message-all-of-my-bot-39s-subscribers-at-once
     let broadcastPerSecond = 30;
     const broadcasts = [];
-    this.totalUsers = await database.getTotalUsers();
+    this.totalUsers = await database.getTotalActiveUsers();
 
     for await (const user of database.getAllUsers()) {
       broadcasts.push(this.sendBroadcast(user.id, fromChat, messageId));

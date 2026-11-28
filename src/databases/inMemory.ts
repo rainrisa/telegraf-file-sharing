@@ -7,9 +7,11 @@ const DATA_DIR = path.resolve("data");
 const MESSAGES_FILE = path.join(DATA_DIR, "messages.json");
 const USERS_FILE = path.join(DATA_DIR, "users.json");
 
+type StoredUser = User & { is_deactivated?: boolean };
+
 export class InMemory implements DatabaseStrategy {
   messages: Map<number, number[]>;
-  users: Map<number, User>;
+  users: Map<number, StoredUser>;
 
   constructor() {
     this.messages = new Map();
@@ -39,7 +41,7 @@ export class InMemory implements DatabaseStrategy {
       const usersData = await fs.readFile(USERS_FILE, "utf-8");
       const usersObj = JSON.parse(usersData);
       for (const [key, value] of Object.entries(usersObj)) {
-        this.users.set(Number(key), value as User);
+        this.users.set(Number(key), value as StoredUser);
       }
     } catch (error: any) {
       if (error.code !== "ENOENT") {
@@ -69,18 +71,43 @@ export class InMemory implements DatabaseStrategy {
   }
 
   async saveUser(user: User) {
-    this.users.set(user.id, user);
+    this.users.set(user.id, { ...user, is_deactivated: false });
     await this.persistUsers();
     return user;
+  }
+
+  async deactivateUser(userId: number) {
+    const user = this.users.get(userId);
+
+    if (!user || user.is_deactivated) {
+      return;
+    }
+
+    user.is_deactivated = true;
+    await this.persistUsers();
   }
 
   async getTotalUsers() {
     return this.users.size;
   }
 
+  async getTotalActiveUsers() {
+    let total = 0;
+
+    for (const user of this.users.values()) {
+      if (!user.is_deactivated) {
+        total++;
+      }
+    }
+
+    return total;
+  }
+
   async *getAllUsers() {
-    for (const [id, user] of this.users) {
-      yield user;
+    for (const user of this.users.values()) {
+      if (!user.is_deactivated) {
+        yield user;
+      }
     }
   }
 }

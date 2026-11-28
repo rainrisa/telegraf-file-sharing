@@ -6,7 +6,7 @@ export interface MessageDocument {
   shareId: number;
   messageIds: number[];
 }
-export type UserDocument = User;
+export type UserDocument = User & { is_deactivated?: boolean };
 
 export const MessageModel = model<MessageDocument>(
   "message",
@@ -26,6 +26,7 @@ export const UserModel = model<UserDocument>(
     language_code: { type: String },
     is_premium: { type: Boolean },
     added_to_attachment_menu: { type: Boolean },
+    is_deactivated: { type: Boolean },
   }),
 );
 
@@ -60,31 +61,53 @@ export class MongoDB implements DatabaseStrategy {
   }
 
   async saveUser(user: User) {
-    await new this.UserModel(user).save();
+    await this.UserModel.updateOne(
+      { id: user.id },
+      { $set: { ...user, is_deactivated: false } },
+      { upsert: true },
+    );
     return user;
+  }
+
+  async deactivateUser(userId: number) {
+    await this.UserModel.updateOne(
+      { id: userId },
+      { $set: { is_deactivated: true } },
+    );
   }
 
   async getTotalUsers() {
     return this.UserModel.countDocuments();
   }
 
-  async *getAllUsers() {
-    const totalUsers = await this.getTotalUsers();
-    let cursor = 0;
-    let remaining = totalUsers;
-    const limit = 100;
+  async getTotalActiveUsers() {
+    return this.UserModel.countDocuments({ is_deactivated: { $ne: true } });
+  }
 
-    while (remaining > 0) {
-      const users = await this.UserModel.find({}, undefined, {
-        skip: cursor,
-        limit,
-      });
-      cursor += limit;
-      remaining -= limit;
+  async *getAllUsers() {
+    const limit = 100;
+    let lastId: number | undefined;
+
+    while (true) {
+      const query =
+        lastId === undefined
+          ? { is_deactivated: { $ne: true } }
+          : { is_deactivated: { $ne: true }, id: { $gt: lastId } };
+      const users = await this.UserModel.find(query, undefined, { limit }).sort(
+        {
+          id: 1,
+        },
+      );
 
       for (const user of users) {
         yield user;
       }
+
+      if (users.length < limit) {
+        break;
+      }
+
+      lastId = users[users.length - 1].id;
     }
   }
 }
