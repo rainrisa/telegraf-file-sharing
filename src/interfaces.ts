@@ -19,6 +19,7 @@ export interface DatabaseStrategy {
   getMessages(shareId: number): Promise<number[] | undefined>;
   saveUser(user: User): Promise<User>;
   deactivateUser(userId: number): Promise<void>;
+  blockUser(userId: number): Promise<void>;
   getTotalUsers(): Promise<number>;
   getTotalActiveUsers(): Promise<number>;
   getAllUsers(): AsyncGenerator<User>;

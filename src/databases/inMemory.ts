@@ -7,7 +7,7 @@ const DATA_DIR = path.resolve("data");
 const MESSAGES_FILE = path.join(DATA_DIR, "messages.json");
 const USERS_FILE = path.join(DATA_DIR, "users.json");
 
-type StoredUser = User & { is_deactivated?: boolean };
+type StoredUser = User & { is_deactivated?: boolean; is_blocked?: boolean };
 
 export class InMemory implements DatabaseStrategy {
   messages: Map<number, number[]>;
@@ -71,7 +71,11 @@ export class InMemory implements DatabaseStrategy {
   }
 
   async saveUser(user: User) {
-    this.users.set(user.id, { ...user, is_deactivated: false });
+    this.users.set(user.id, {
+      ...user,
+      is_deactivated: false,
+      is_blocked: false,
+    });
     await this.persistUsers();
     return user;
   }
@@ -84,6 +88,17 @@ export class InMemory implements DatabaseStrategy {
     }
 
     user.is_deactivated = true;
+    await this.persistUsers();
+  }
+
+  async blockUser(userId: number) {
+    const user = this.users.get(userId);
+
+    if (!user || user.is_blocked) {
+      return;
+    }
+
+    user.is_blocked = true;
     await this.persistUsers();
   }
 

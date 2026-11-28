@@ -6,7 +6,10 @@ export interface MessageDocument {
   shareId: number;
   messageIds: number[];
 }
-export type UserDocument = User & { is_deactivated?: boolean };
+export type UserDocument = User & {
+  is_deactivated?: boolean;
+  is_blocked?: boolean;
+};
 
 export const MessageModel = model<MessageDocument>(
   "message",
@@ -27,6 +30,7 @@ export const UserModel = model<UserDocument>(
     is_premium: { type: Boolean },
     added_to_attachment_menu: { type: Boolean },
     is_deactivated: { type: Boolean },
+    is_blocked: { type: Boolean },
   }),
 );
 
@@ -63,7 +67,7 @@ export class MongoDB implements DatabaseStrategy {
   async saveUser(user: User) {
     await this.UserModel.updateOne(
       { id: user.id },
-      { $set: { ...user, is_deactivated: false } },
+      { $set: { ...user, is_deactivated: false, is_blocked: false } },
       { upsert: true },
     );
     return user;
@@ -73,6 +77,13 @@ export class MongoDB implements DatabaseStrategy {
     await this.UserModel.updateOne(
       { id: userId },
       { $set: { is_deactivated: true } },
+    );
+  }
+
+  async blockUser(userId: number) {
+    await this.UserModel.updateOne(
+      { id: userId },
+      { $set: { is_blocked: true } },
     );
   }
 
